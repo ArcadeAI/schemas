@@ -352,7 +352,7 @@ components:
           additionalProperties: true
           x-go-type: json.RawMessage
           description: |
-            The structured content the tool's server returned (e.g. MCP's `structuredContent`), exactly as it was sent after secret redaction. Present beside an error too. Absent when the server sent none. On a successful result, `output` holds the same object.
+            The structured content the tool's server returned (MCP `structuredContent`). Present beside an error too. Absent when the server sent none. On a successful result, `output` holds the same object.
         execution_code:
           type: string
           description: Status code from the server
