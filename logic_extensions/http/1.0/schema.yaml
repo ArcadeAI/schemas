@@ -335,7 +335,7 @@ components:
           description: Whether the tool succeeded
         output:
           description: |
-            The tool's output value, which may be any JSON type. For a remote JSON-RPC error, this is an object with `message` and optional `data`; the protocol error code is preserved separately. For a remote `input_required` result, this is an object with `inputRequests` and optional `structuredContent` containing the partial output.
+            The tool's output value, which may be any JSON type. For a remote JSON-RPC error, this is an object with `message` and optional `data`; the protocol error code is preserved separately. For a remote `input_required` result, this is an object with `inputRequests` and optional `structuredContent` containing the partial output. When the server returned structured content, the same object also arrives as `structured_content`.
         metadata:
           type: object
           additionalProperties: true
@@ -347,6 +347,12 @@ components:
             The content blocks the tool's server returned alongside its structured result, in Arcade's protocol-neutral content-block format (see `ContentBlock`). Today the only source is remote MCP servers. Fields the block definitions include are forwarded, annotations and `_meta` included, except that a `resource_link` block may arrive without its `title`, `size`, `icons`, or `_meta`. Fields outside the block definitions may be dropped. Clients receive the text blocks as the unstructured side of the result. Absent when the server sent no content of its own, in which case clients receive `output` rendered as text. Also absent on error results, whose error text arrives in `execution_error`.
           items:
             $ref: '#/components/schemas/ContentBlock'
+        structured_content:
+          type: object
+          additionalProperties: true
+          x-go-type: json.RawMessage
+          description: |
+            The structured content the tool's server returned (e.g. MCP's `structuredContent`), exactly as it was sent after secret redaction. Present beside an error too. Absent when the server sent none. On a successful result, `output` holds the same object.
         execution_code:
           type: string
           description: Status code from the server
@@ -371,9 +377,15 @@ components:
         content:
           type: array
           description: |
-            Replace the content blocks, in the same format as the request's `content`. Omit to forward the request's `content` unchanged. An empty list removes every block, and clients then receive `output` rendered as a single text block. A hook that rewrites `output` should rewrite `content` too, or the server's own text reaches the client as it was sent.
+            Replace the content blocks, in the same format as the request's `content`. Omit to forward the request's `content` unchanged. An empty list removes every block, and clients then receive `output` rendered as a single text block. A hook that rewrites `output` should rewrite `content` and `structured_content` too, or the server's own text reaches the client as it was sent.
           items:
             $ref: '#/components/schemas/ContentBlock'
+        structured_content:
+          type: object
+          additionalProperties: true
+          x-go-type: json.RawMessage
+          description: |
+            Replace the structured content. When you replace it and leave `output` unchanged, the replacement also becomes the output value, so the original doesn't reach the caller through `output`. To keep the server's structured content while replacing `output`, return the request's `structured_content` unchanged. Omit it to keep the default handling: the server's structured content reaches the caller only when `output` is left unchanged, and an error result's structured content is dropped unless `output` held it. `null` is treated the same as omitting it.
 
     ContentBlock:
       type: object
